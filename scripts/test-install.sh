@@ -29,12 +29,12 @@ while [ $# -gt 0 ]; do
   case "$1" in -o) out=$2; shift ;; https://*) url=$1 ;; esac
   shift
 done
-cp "$FAKE_RELEASE/${url##*/}" "$out"
+cp "$FAKE_RELEASE/${url##*/}" "$out" 2>/dev/null || { echo "curl: not found $url" >&2; exit 22; }
 FAKE
 cat > "$tmp/gh/gh" <<'FAKE'
 #!/bin/sh
 case "$1" in
-  release) echo "v3.23.0" ;;
+  release) printf '%b' "${FAKE_RELEASES:-v3.23.0\tfalse\tfalse\n}" ;;
   attestation) [ "${FAKE_ATTESTATION:-ok}" = ok ] ;;
 esac
 FAKE
@@ -64,6 +64,11 @@ run() {
 
 run "attested install" 0 "Build provenance attestation verified"
 run "latest resolved with gh" 0 "Installed outskirts 3.23.0" INPUT_VERSION=latest
+list='v4.0.0\tfalse\tfalse\nv3.34.0\tfalse\ttrue\nv3.35.0\ttrue\tfalse\nv3.33.1\tfalse\tfalse\nv3.32.0\tfalse\tfalse\nv3.10.0\tfalse\tfalse\nv3.9.0\tfalse\tfalse\n'
+run "latest is the newest 3.x release" 22 "releases/download/3.33.1/" INPUT_VERSION=latest FAKE_RELEASES="$list"
+run "latest orders numerically" 22 "releases/download/3.10.0/" INPUT_VERSION=latest FAKE_RELEASES='v3.9.0\tfalse\tfalse\nv3.10.0\tfalse\tfalse\n'
+run "latest without a 3.x release" 1 "::error::No outskirts 3.x release found" INPUT_VERSION=latest FAKE_RELEASES='v4.0.0\tfalse\tfalse\nv3.40.0\tfalse\ttrue\n'
+run "exact version from another major" 22 "releases/download/4.0.0/" INPUT_VERSION=4.0.0
 run "attestation failure" 1 "::error::Build provenance attestation" FAKE_ATTESTATION=bad
 run "skipped attestation" 0 "Attestation check skipped" INPUT_VERIFY_ATTESTATION=false
 run "arm64 under Rosetta" 0 "Installed outskirts 3.23.0" FAKE_MACHINE=x86_64
