@@ -2,6 +2,8 @@
 set -euo pipefail
 
 repo="tiny-earth-moon/outskirts"
+# version: latest installs the newest release of this major; the v2 line of the action sets 4.
+outskirts_major=3
 
 # Under Rosetta uname -m reports x86_64; hw.optional.arm64 still tells an Apple silicon machine apart.
 machine="$(uname -m)"
@@ -23,7 +25,16 @@ require_gh() {
 version="${INPUT_VERSION:-latest}"
 if [[ "$version" == "latest" ]]; then
   require_gh "to resolve version: latest" "set version to an exact release"
-  version="$(gh release view -R "$repo" --json tagName -q .tagName)"
+  releases="$(gh release list -R "$repo" --limit 200 --json tagName,isDraft,isPrerelease \
+    -q '.[] | [.tagName, .isDraft, .isPrerelease] | @tsv')"
+  version="$(awk -F '\t' -v major="$outskirts_major" '$2 == "false" && $3 == "false" {
+      tag = $1; sub(/^v/, "", tag)
+      if (tag ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ && tag ~ ("^" major "\\.")) print tag
+    }' <<< "$releases" | sort -t . -k1,1n -k2,2n -k3,3n | tail -n 1)"
+  if [[ -z "$version" ]]; then
+    echo "::error::No outskirts ${outskirts_major}.x release found to resolve version: latest; set version to an exact release."
+    exit 1
+  fi
 fi
 version="${version#v}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

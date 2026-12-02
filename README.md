@@ -54,7 +54,7 @@ A `.outskirts.yml` (or `.periphery.yml`) in the working directory is picked up a
 
 ## Pinning
 
-`@v1` follows the latest compatible release of this action. For reproducible builds, pin the action to a full commit SHA and set `version` to an exact outskirts release, so a new scanner release cannot change your results unexpectedly:
+`@v1` follows the latest compatible release of this action. On `v1`, `version: latest` installs the newest outskirts 3.x release; `v2` installs 4.x. For reproducible builds, pin the action to a full commit SHA and set `version` to an exact outskirts release, so a new scanner release cannot change your results unexpectedly:
 
 ```yaml
       - uses: tiny-earth-moon/outskirts-action@ca927cb20581e1f9a4cd92ef34311d0a99aed0bd # v1.1.0
